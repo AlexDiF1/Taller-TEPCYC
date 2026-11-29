@@ -419,7 +419,6 @@ function drawSaleTicket(doc: TicketDoc, venta: Venta): number {
 
 /** Mensaje de WhatsApp con el resumen de la venta. */
 export function buildSaleMessage(venta: Venta) {
-  const kind = saleKind(venta.kind)
   const firstName = venta.customerName?.trim().split(/\s+/)[0] ?? ''
   const lines = venta.items.map(
     (i) => `• ${i.quantity} × ${i.name} — ${plainMoney(i.subtotal)}`,
@@ -431,8 +430,6 @@ export function buildSaleMessage(venta: Venta) {
     `Total: ${plainMoney(venta.total)}\n` +
     `Método de pago: ${PAYMENT_MAP[venta.paymentMethod]?.label ?? venta.paymentMethod}\n\n` +
     `El recibo va adjunto en PDF.\n\n` +
-    `*Garantía* (${kind.short}, hasta el ${formatDate(addDays(venta.createdAt, kind.warrantyDays))}):\n` +
-    `${saleWarrantyTerms(kind.value).map((term) => `• ${term}`).join('\n')}\n\n` +
     `Cualquier inquietud adicional, estaremos atentos a sus mensajes. Gracias por su compra.`
   )
 }
