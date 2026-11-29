@@ -256,6 +256,8 @@ CREATE INDEX IF NOT EXISTS idx_productos_category ON productos(category);
 `)
 // Qué producto del catálogo se vendió en cada línea (para devolver existencias al editar o borrar).
 ensureColumn('venta_items', 'product_id', 'INTEGER')
+// Tipo de venta (consola nueva / consola usada / producto): define la garantía del recibo.
+ensureColumn('ventas', 'kind', "TEXT NOT NULL DEFAULT 'producto'")
 
 // Fase 4: solicitudes de la web (vienen de leads.jsonl, ver leads.mjs) y recordatorios automáticos.
 // `ref` es el código W-XXXX del formulario: así una solicitud no se importa dos veces.
@@ -920,6 +922,9 @@ export function listInvoices(orderNumber) {
 
 export const PAYMENT_METHODS = ['efectivo', 'nequi', 'daviplata', 'llave', 'tarjeta']
 
+/** Tipos de venta válidos; la garantía impresa sale de aquí (lib/ventas.ts). */
+export const SALE_KINDS = ['consola-nueva', 'consola-usada', 'producto']
+
 function groupByVenta(ventaIds) {
   const map = new Map()
   if (ventaIds.length === 0) return map
@@ -942,6 +947,7 @@ function rowToVenta(row, items) {
     customerName: row.customer_name || undefined,
     customerPhone: row.customer_phone || undefined,
     paymentMethod: row.payment_method,
+    kind: row.kind || 'producto',
     total: row.total,
     totalCost: row.total_cost,
     profit: row.profit,
@@ -1086,13 +1092,14 @@ export function createVenta(input = {}) {
   const tx = db.transaction(() => {
     const info = db
       .prepare(`INSERT INTO ventas (sale_number, created_at, customer_name, customer_phone,
-        payment_method, total, total_cost, profit, notes) VALUES (?,?,?,?,?,?,?,?,?)`)
+        payment_method, kind, total, total_cost, profit, notes) VALUES (?,?,?,?,?,?,?,?,?,?)`)
       .run(
         nextSaleNumber(),
         input.createdAt || now,
         input.customerName?.trim() || null,
         input.customerPhone?.trim() || null,
         input.paymentMethod,
+        SALE_KINDS.includes(input.kind) ? input.kind : 'producto',
         total,
         totalCost,
         total - totalCost,
@@ -1163,6 +1170,10 @@ export function updateVenta(id, patch = {}) {
     if (patch.paymentMethod !== undefined) {
       sets.push('payment_method = ?')
       params.push(patch.paymentMethod)
+    }
+    if (patch.kind !== undefined && SALE_KINDS.includes(patch.kind)) {
+      sets.push('kind = ?')
+      params.push(patch.kind)
     }
     if (patch.notes !== undefined) {
       sets.push('notes = ?')

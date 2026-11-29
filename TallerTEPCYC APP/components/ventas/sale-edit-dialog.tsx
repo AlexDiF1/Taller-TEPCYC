@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { formatMoney } from '@/lib/business'
-import { PAYMENT_METHODS, type PaymentMethod, type Venta, type VentaPatch } from '@/lib/ventas'
+import { PAYMENT_METHODS, SALE_KINDS, type PaymentMethod, type SaleKind, type Venta, type VentaPatch } from '@/lib/ventas'
 import { cn } from '@/lib/utils'
 
 interface DraftItem {
@@ -62,6 +62,7 @@ function Editor({
   const [customerName, setCustomerName] = useState(venta.customerName ?? '')
   const [customerPhone, setCustomerPhone] = useState(venta.customerPhone ?? '')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(venta.paymentMethod)
+  const [kind, setKind] = useState<SaleKind>(venta.kind ?? 'producto')
   const [notes, setNotes] = useState(venta.notes ?? '')
   const [items, setItems] = useState<DraftItem[]>(toDraft(venta))
   const [saving, setSaving] = useState(false)
@@ -99,6 +100,7 @@ function Editor({
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       paymentMethod,
+      kind,
       notes: notes.trim(),
       items: items.map((item) => ({
         name: item.name.trim(),
@@ -188,6 +190,35 @@ function Editor({
                   </span>
                   <span className={cn('truncate text-sm font-medium', active ? 'text-foreground' : 'text-muted-foreground')}>
                     {method.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label className="text-xs text-muted-foreground">Tipo de venta (garantía del recibo)</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {SALE_KINDS.map((option) => {
+              const active = kind === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setKind(option.value)}
+                  aria-pressed={active}
+                  title={option.hint}
+                  className={cn(
+                    'rounded-xl border px-2 py-2 text-center text-[12px] font-semibold transition-all',
+                    active
+                      ? 'border-primary/60 bg-primary/10 text-foreground ring-1 ring-primary/40'
+                      : 'border-border bg-surface text-muted-foreground hover:border-foreground/20',
+                  )}
+                >
+                  {option.short}
+                  <span className="mt-0.5 block font-mono text-[10px] font-normal text-muted-foreground">
+                    {option.warrantyLabel}
                   </span>
                 </button>
               )

@@ -14,6 +14,8 @@ import {
   Banknote,
   Send,
   Printer,
+  ShieldCheck,
+  Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,12 +27,15 @@ import { WaOfflineError, WaThrottleError, blobToDataUrl, waSendDocument } from '
 import {
   PAYMENT_METHODS,
   PAYMENT_MAP,
+  SALE_KINDS,
   buildSaleMessage,
   buildSaleReceiptPdf,
   createVenta,
   printSaleReceiptPdf,
+  saleKind,
   type NewVentaInput,
   type PaymentMethod,
+  type SaleKind,
   type Venta,
 } from '@/lib/ventas'
 import { cn } from '@/lib/utils'
@@ -63,6 +68,7 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
   const [itemQuantity, setItemQuantity] = useState('1')
   const [items, setItems] = useState<DraftItem[]>([])
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('')
+  const [kind, setKind] = useState<SaleKind>('producto')
   const [saving, setSaving] = useState(false)
   const [sale, setSale] = useState<Venta | null>(null)
   const [delivery, setDelivery] = useState<Delivery | null>(null)
@@ -162,6 +168,7 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
     setCustomerName('')
     setCustomerPhone('')
     setPaymentMethod('')
+    setKind('producto')
     setItemName('')
     setItemPrice('')
     setItemCost('')
@@ -176,6 +183,7 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
     const input: NewVentaInput = {
       items: items.map(({ name, price, cost, quantity }) => ({ name, price, cost, quantity })),
       paymentMethod,
+      kind,
       customerName: customerName.trim() || undefined,
       customerPhone: customerPhone.trim() || undefined,
     }
@@ -423,6 +431,48 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
 
         <section className="border-t border-border px-4 py-3">
           <header className="flex items-center gap-2">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary/12 text-primary">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-[16px] font-extrabold tracking-tight">Tipo de venta</h2>
+              <p className="text-xs text-muted-foreground">Define la garantía del recibo que se imprime y se envía.</p>
+            </div>
+          </header>
+          <div className="mt-3 grid gap-2">
+            {SALE_KINDS.map((option) => {
+              const active = kind === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setKind(option.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex min-h-12 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors',
+                    active
+                      ? 'border-foreground bg-foreground/5 ring-1 ring-foreground'
+                      : 'border-border bg-surface hover:border-foreground/25',
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className={cn('block truncate text-[14.5px] font-bold', active ? 'text-foreground' : 'text-foreground/80')}>
+                      {option.label}
+                    </span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{option.hint}</span>
+                  </span>
+                  {active && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            El recibo dirá: «Garantía: {saleKind(kind).warrantyLabel}» y las condiciones completas al pie.
+          </p>
+        </section>
+
+        <section className="border-t border-border px-4 py-3">
+          <header className="flex items-center gap-2">
             <span className="grid size-9 place-items-center rounded-xl bg-status-review/12 text-status-review">
               <Banknote className="size-4" aria-hidden="true" />
             </span>
@@ -575,7 +625,8 @@ function SaleSuccessDialog({
               </div>
               <DialogTitle className="text-lg font-bold tracking-tight">Venta registrada</DialogTitle>
               <DialogDescription>
-                {sale.id} · {money(sale.total)} · {PAYMENT_MAP[sale.paymentMethod]?.label ?? sale.paymentMethod}
+                {sale.id} · {money(sale.total)} · {PAYMENT_MAP[sale.paymentMethod]?.label ?? sale.paymentMethod} ·{' '}
+                {saleKind(sale.kind).short}
               </DialogDescription>
             </DialogHeader>
 

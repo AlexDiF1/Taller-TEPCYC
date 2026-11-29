@@ -2,7 +2,7 @@
  * Ventas (POS): tipos, métodos de pago, cliente de API y recibo en PDF.
  */
 import { Banknote, CreditCard, KeyRound, Smartphone, Wallet, type LucideIcon } from 'lucide-react'
-import { BUSINESS, formatDate } from './business'
+import { BUSINESS, addDays, formatDate } from './business'
 import {
   TICKET,
   buildTicketPdf,
@@ -35,6 +35,8 @@ export interface Venta {
   customerName?: string
   customerPhone?: string
   paymentMethod: PaymentMethod
+  /** Tipo de venta: define la garantía del recibo. Las ventas viejas no lo traen. */
+  kind?: SaleKind
   total: number
   totalCost: number
   profit: number
@@ -59,6 +61,7 @@ export interface VentaListResponse {
 export interface NewVentaInput {
   items: { name: string; price: number; cost: number; quantity: number; productId?: number }[]
   paymentMethod: PaymentMethod
+  kind?: SaleKind
   customerName?: string
   customerPhone?: string
   notes?: string
@@ -68,6 +71,7 @@ export interface NewVentaInput {
 export interface VentaPatch {
   items?: { name: string; price: number; cost: number; quantity: number; productId?: number }[]
   paymentMethod?: PaymentMethod
+  kind?: SaleKind
   customerName?: string
   customerPhone?: string
   notes?: string
@@ -201,18 +205,105 @@ export async function deleteVenta(id: string | number): Promise<void> {
 /* ------------------------------- recibos -------------------------------- */
 
 /**
- * Garantía de venta por tipo de producto. Debe coincidir con tepcyc.com/terminos.html
- * y con las tarjetas de la tienda (web-tepcyc/js/tienda.js).
+ * Tipo de venta: define la garantía que se imprime en el recibo y se envía por
+ * WhatsApp. Debe coincidir con tepcyc.com/terminos.html (§5) y con la tienda.
  */
-export const SALE_WARRANTY_SUMMARY =
-  'consolas nuevas 1 año, consolas usadas 4 meses, controles y accesorios 30 días'
+export type SaleKind = 'consola-nueva' | 'consola-usada' | 'producto'
 
-/** Cláusulas de garantía impresas al pie del recibo de venta (POS). */
-export const SALE_WARRANTY_TERMS = [
-  `Garantía desde la fecha de esta compra: ${SALE_WARRANTY_SUMMARY}.`,
-  'Cubre fallas de funcionamiento con uso normal. Para hacerla efectiva presenta este recibo. Condiciones: tepcyc.com/terminos.html',
-  'No cubre: golpes, humedad o líquidos, manipulación o reparación por terceros, sellos o tornillos alterados, ni marcas de uso o daños estéticos.',
+export interface SaleKindMeta {
+  value: SaleKind
+  /** Nombre largo (selector de la venta). */
+  label: string
+  /** Nombre corto (recibo y mensaje). */
+  short: string
+  warrantyDays: number
+  /** «12 meses», «4 meses», «1 mes (30 días)». */
+  warrantyLabel: string
+  /** Texto de una línea para el selector. */
+  hint: string
+}
+
+export const SALE_KINDS: SaleKindMeta[] = [
+  {
+    value: 'consola-nueva',
+    label: 'Consola nueva',
+    short: 'Consola nueva',
+    warrantyDays: 365,
+    warrantyLabel: '12 meses',
+    hint: '12 meses · defecto de fábrica',
+  },
+  {
+    value: 'consola-usada',
+    label: 'Consola usada',
+    short: 'Consola usada',
+    warrantyDays: 120,
+    warrantyLabel: '4 meses',
+    hint: '4 meses · fallas no declaradas',
+  },
+  {
+    value: 'producto',
+    label: 'Producto / accesorio',
+    short: 'Producto',
+    warrantyDays: 30,
+    warrantyLabel: '1 mes (30 días)',
+    hint: '1 mes · solo defecto de fábrica',
+  },
 ]
+
+export const SALE_KIND_MAP = Object.fromEntries(SALE_KINDS.map((k) => [k.value, k])) as Record<
+  SaleKind,
+  SaleKindMeta
+>
+
+/** Meta del tipo de venta; una venta vieja (sin tipo) se lee como producto. */
+export function saleKind(kind?: SaleKind | string | null): SaleKindMeta {
+  return SALE_KIND_MAP[(kind ?? 'producto') as SaleKind] ?? SALE_KIND_MAP.producto
+}
+
+const WARRANTY_EXCLUDED =
+  'No cubre: golpes, caídas, humedad o líquidos, sobrecarga o variación de energía, manipulación o reparación por terceros, sellos o tornillos alterados, ni daños estéticos.'
+
+const WARRANTY_CLAIM = `Cómo usarla: trae el producto con este recibo o escribe al WhatsApp ${BUSINESS.phone}. Lo revisamos sin costo y, si la falla está cubierta, se repara o se cambia por uno igual; si no se puede, nota crédito.`
+
+/** Cláusulas de garantía impresas al pie del recibo de venta (POS), según el tipo. */
+export function saleWarrantyTerms(kind?: SaleKind | string | null): string[] {
+  const meta = saleKind(kind)
+  if (meta.value === 'producto') {
+    return [
+      `Garantía: ${meta.warrantyLabel} desde la fecha de esta compra, únicamente por defectos de fábrica.`,
+      'Cubre: que el producto no funcione o presente una falla de fabricación con uso normal.',
+      WARRANTY_EXCLUDED,
+      WARRANTY_CLAIM,
+      'Sin garantía: software, cuentas y suscripciones digitales. Condiciones: tepcyc.com/terminos.html',
+    ]
+  }
+  if (meta.value === 'consola-nueva') {
+    return [
+      `Garantía: ${meta.warrantyLabel} desde la fecha de esta compra, por defectos de fábrica (Ley 1480 de 2011).`,
+      'Cubre: fallas de funcionamiento con uso normal. La consola se entrega con su control y sus cables.',
+      WARRANTY_EXCLUDED,
+      'No cubre chip, jailbreak, cuentas bloqueadas ni suspensiones de PSN, Xbox Live o Nintendo.',
+      WARRANTY_CLAIM,
+      'Condiciones: tepcyc.com/terminos.html',
+    ]
+  }
+  return [
+    `Garantía: ${meta.warrantyLabel} desde la fecha de esta compra, por fallas de funcionamiento no declaradas al momento de la venta.`,
+    'Cubre: fallas de funcionamiento con uso normal. La consola se entrega revisada, probada y con su control y cables.',
+    WARRANTY_EXCLUDED,
+    'No cubre el desgaste propio del uso (autonomía de la batería, marcas de uso) ni fallas informadas al comprar.',
+    WARRANTY_CLAIM,
+    'Condiciones: tepcyc.com/terminos.html',
+  ]
+}
+
+/** Resumen en una línea (mensaje de WhatsApp y vistas de historial). */
+export function saleWarrantySummary(kind?: SaleKind | string | null): string {
+  const meta = saleKind(kind)
+  if (meta.value === 'producto') return `${meta.warrantyLabel} por defecto de fábrica`
+  if (meta.value === 'consola-nueva') return `${meta.warrantyLabel} por defecto de fábrica`
+  return `${meta.warrantyLabel} por fallas no declaradas`
+}
 
 function plainMoney(value: number) {
   return `$${Math.round(value).toLocaleString('es-CO')}`
@@ -270,6 +361,7 @@ function drawSaleTicket(doc: TicketDoc, venta: Venta): number {
 
   y = center(doc, 'RECIBO DE VENTA', y, 8, 'bold', 'helvetica')
   y = center(doc, venta.id, y, 14, 'bold', 'courier')
+  y = center(doc, saleKind(venta.kind).short.toUpperCase(), y, 7.5, 'bold', 'helvetica')
   y = center(doc, venta.customerName?.trim() || 'Cliente ocasional', y, 9, 'bold', 'helvetica')
   if (venta.customerPhone) {
     y = center(doc, `Tel: ${venta.customerPhone}`, y, 7.5, 'normal', 'helvetica')
@@ -307,9 +399,18 @@ function drawSaleTicket(doc: TicketDoc, venta: Venta): number {
   }
 
   y = divider(doc, y)
+  const kind = saleKind(venta.kind)
   y = center(doc, 'GARANTÍA', y, 8.5, 'bold', 'helvetica')
-  for (const term of SALE_WARRANTY_TERMS) {
-    y = paragraph(doc, term, y, term === SALE_WARRANTY_TERMS[2] ? 6.5 : 7)
+  y = center(
+    doc,
+    `Válida hasta el ${formatDate(addDays(venta.createdAt, kind.warrantyDays))}`,
+    y,
+    7,
+    'bold',
+    'helvetica',
+  )
+  for (const term of saleWarrantyTerms(kind.value)) {
+    y = paragraph(doc, term, y, /^No cubre/.test(term) ? 6.5 : 7)
   }
   y = divider(doc, y)
   y = center(doc, 'Gracias por su compra', y, 9, 'bold', 'helvetica')
@@ -318,6 +419,7 @@ function drawSaleTicket(doc: TicketDoc, venta: Venta): number {
 
 /** Mensaje de WhatsApp con el resumen de la venta. */
 export function buildSaleMessage(venta: Venta) {
+  const kind = saleKind(venta.kind)
   const firstName = venta.customerName?.trim().split(/\s+/)[0] ?? ''
   const lines = venta.items.map(
     (i) => `• ${i.quantity} × ${i.name} — ${plainMoney(i.subtotal)}`,
@@ -329,7 +431,8 @@ export function buildSaleMessage(venta: Venta) {
     `Total: ${plainMoney(venta.total)}\n` +
     `Método de pago: ${PAYMENT_MAP[venta.paymentMethod]?.label ?? venta.paymentMethod}\n\n` +
     `El recibo va adjunto en PDF.\n\n` +
-    `Garantía desde hoy, presentando este recibo: ${SALE_WARRANTY_SUMMARY}. Condiciones: tepcyc.com/terminos.html\n\n` +
+    `*Garantía* (${kind.short}, hasta el ${formatDate(addDays(venta.createdAt, kind.warrantyDays))}):\n` +
+    `${saleWarrantyTerms(kind.value).map((term) => `• ${term}`).join('\n')}\n\n` +
     `Cualquier inquietud adicional, estaremos atentos a sus mensajes. Gracias por su compra.`
   )
 }

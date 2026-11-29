@@ -407,6 +407,10 @@ api.post('/ventas', (req, res) => {
   const method = String(body.paymentMethod ?? '').toLowerCase()
   if (!store.PAYMENT_METHODS.includes(method)) return res.status(400).json({ error: 'Método de pago inválido.' })
 
+  if (body.kind !== undefined && !store.SALE_KINDS.includes(String(body.kind))) {
+    return res.status(400).json({ error: 'Tipo de venta inválido.' })
+  }
+
   let cleanItems
   let customer
   try {
@@ -421,6 +425,7 @@ api.post('/ventas', (req, res) => {
     venta = store.createVenta({
       items: cleanItems,
       paymentMethod: method,
+      kind: body.kind === undefined ? 'producto' : String(body.kind),
       customerName: customer.customerName,
       customerPhone: customer.customerPhone,
       notes: String(body.notes ?? '').slice(0, 400),
@@ -453,6 +458,12 @@ api.put('/ventas/:id', (req, res) => {
       if (body.customerPhone !== undefined) patch.customerPhone = customer.customerPhone
     }
     if (body.paymentMethod !== undefined) patch.paymentMethod = body.paymentMethod
+    if (body.kind !== undefined) {
+      if (!store.SALE_KINDS.includes(String(body.kind))) {
+        return res.status(400).json({ error: 'Tipo de venta inválido.' })
+      }
+      patch.kind = String(body.kind)
+    }
     if (body.notes !== undefined) patch.notes = String(body.notes).slice(0, 400)
   } catch (error) {
     return res.status(error?.status ?? 400).json({ error: error.message })

@@ -30,6 +30,7 @@ import {
   buildSaleMessage,
   buildSaleReceiptPdf,
   printSaleReceiptPdf,
+  saleKind,
   type Venta,
   type VentaFilters,
   type VentaSummary,
@@ -404,6 +405,9 @@ export function SalesHistory({
                     </ul>
                     <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-2.5">
                       <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                          {saleKind(venta.kind).short} · garantía {saleKind(venta.kind).warrantyLabel}
+                        </span>
                         <span>Costo: {formatMoney(venta.totalCost)}</span>
                         <span className="text-status-done">Ganancia: {formatMoney(venta.profit)}</span>
                         {venta.notes && <span className="max-w-[240px] truncate">{venta.notes}</span>}
