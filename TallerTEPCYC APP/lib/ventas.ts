@@ -263,7 +263,7 @@ export function saleKind(kind?: SaleKind | string | null): SaleKindMeta {
 const WARRANTY_EXCLUDED =
   'No cubre: golpes, caídas, humedad o líquidos, sobrecarga o variación de energía, manipulación o reparación por terceros, sellos o tornillos alterados, ni daños estéticos.'
 
-const WARRANTY_CLAIM = `Cómo usarla: trae el producto con este recibo o escribe al WhatsApp ${BUSINESS.phone}. Lo revisamos sin costo y, si la falla está cubierta, se repara o se cambia por uno igual; si no se puede, nota crédito.`
+const WARRANTY_CLAIM = `Cómo usarla: trae el producto con este recibo o escribe al WhatsApp ${BUSINESS.phone}. Lo revisamos sin costo y, si la falla está cubierta, se repara o se cambia por uno igual.`
 
 /** Cláusulas de garantía impresas al pie del recibo de venta (POS), según el tipo. */
 export function saleWarrantyTerms(kind?: SaleKind | string | null): string[] {
