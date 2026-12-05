@@ -125,6 +125,9 @@ let starting = false
 let reconnectTimer = null
 let attempts = 0
 let manualClose = false
+// 401/badSession transitorios: se cuentan para no borrar credenciales a la primera.
+let authFailures = 0
+let restoreTried = false
 let sendChain = Promise.resolve()
 let lastSendAt = 0
 let lastStatusAt = 0
@@ -317,6 +320,20 @@ function backupAuth() {
   }
 }
 
+/** Repone las credenciales desde el respaldo si existe (evita re-escanear el QR). */
+function restoreAuthFromBackup() {
+  try {
+    if (!existsSync(join(backupDir, 'creds.json'))) return false
+    rmSync(authDir, { recursive: true, force: true })
+    mkdirSync(authDir, { recursive: true, mode: 0o700 })
+    cpSync(backupDir, authDir, { recursive: true })
+    return true
+  } catch (error) {
+    pushEvent('restauración fallida', error?.message ?? String(error))
+    return false
+  }
+}
+
 function wireEvents(socket, saveCreds) {
   socket.ev.on('creds.update', saveCreds)
 
@@ -345,6 +362,8 @@ function wireEvents(socket, saveCreds) {
     if (connection === 'open') {
       const firstPairing = !linkedAt()
       attempts = 0
+      authFailures = 0
+      restoreTried = false
       state.me = socket.user ?? null
       state.qr = null
       state.lastError = null
@@ -379,13 +398,33 @@ function wireEvents(socket, saveCreds) {
       pushEvent('desconectado', `código ${code ?? 'desconocido'}`)
 
       if (code === DisconnectReason.loggedOut || code === DisconnectReason.badSession) {
-        // La sesión ya no sirve: hay que volver a escanear el QR.
+        // WhatsApp a veces reporta 401/badSession de forma transitoria (cierres en
+        // mitad de un reinicio). No se borran las credenciales a la primera: se
+        // reintenta y, si sigue fallando, se repone el respaldo antes del QR.
+        sock = null
+        authFailures += 1
+        logger.warn({ code, reason, intento: authFailures }, 'sesión rechazada')
+        pushEvent('sesión rechazada', `código ${code ?? '?'} · intento ${authFailures}`)
+        state.reconnects += 1
+        if (authFailures === 1) {
+          setStatus('connecting')
+          scheduleReconnect(2000)
+          return
+        }
+        if (!restoreTried && restoreAuthFromBackup()) {
+          restoreTried = true
+          pushEvent('sesión restaurada', 'se repuso el respaldo de credenciales')
+          setStatus('connecting')
+          scheduleReconnect(2000)
+          return
+        }
+        // Ya no sirve: hay que volver a escanear el QR.
         state.me = null
         state.qr = null
         setStatus('logged_out')
         clearAuth()
-        state.reconnects += 1
-        sock = null
+        authFailures = 0
+        restoreTried = false
         scheduleReconnect(2000)
         return
       }
