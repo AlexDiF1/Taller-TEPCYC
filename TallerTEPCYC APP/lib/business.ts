@@ -21,7 +21,7 @@ export const BUSINESS = {
 export const INTAKE_TERMS =
   'El diagnóstico puede cambiar el costo estimado; solo se repara cuando el cliente aprueba el valor. ' +
   `Si el equipo no se recoge en ${BUSINESS.storageFreeDays} días desde el aviso de que está listo, ` +
-  `se cobra bodegaje de $${BUSINESS.storageFeePerDay.toLocaleString('es-CO')} por día. ` +
+  `se cobra bodegaje de ${formatMoneyPlain(BUSINESS.storageFeePerDay)} por día. ` +
   'Presente este comprobante para retirar el equipo.'
 
 /** Autorización de datos personales (Ley 1581 de 2012) que da el cliente al dejar el equipo. */
@@ -35,6 +35,14 @@ export function formatMoney(value: number) {
     currency: BUSINESS.currency,
     maximumFractionDigits: 0,
   }).format(value)
+}
+
+/**
+ * «$95.000» sin espacios raros: para PDF y textos planos, donde el espacio duro que
+ * mete `Intl` con `style: 'currency'` no se ve bien.
+ */
+export function formatMoneyPlain(value: number) {
+  return `$${Math.round(value).toLocaleString(BUSINESS.locale)}`
 }
 
 export function formatDate(iso: string, withTime = false) {

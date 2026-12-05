@@ -31,10 +31,11 @@ function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' || pathname.startsWith('/orden/') : pathname.startsWith(href)
 }
 
+const ALL_SECTIONS = [ORDENES, INGRESO, SOLICITUDES, VENTAS, CATALOGO, CAJA, WHATSAPP]
+
 function sectionName(pathname: string) {
   if (pathname.startsWith('/orden/')) return 'Orden'
-  const all = [ORDENES, INGRESO, SOLICITUDES, VENTAS, CATALOGO, CAJA, WHATSAPP]
-  return all.find((i) => isActive(pathname, i.href))?.short ?? ''
+  return ALL_SECTIONS.find((i) => isActive(pathname, i.href))?.short ?? ''
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -126,17 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto grid h-[66px] max-w-lg grid-cols-5 items-center px-1">
           <TabLink item={ORDENES} pathname={pathname} />
           <TabLink item={BUSCAR} pathname={pathname} />
-          <Link
-            href={INGRESO.href}
-            aria-label="Nuevo ingreso"
-            aria-current={isActive(pathname, INGRESO.href) ? 'page' : undefined}
-            className="flex flex-col items-center gap-1 text-[11px] font-bold text-foreground"
-          >
-            <span className="-mt-7 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_10px_24px_-8px] shadow-primary/70 ring-4 ring-background transition-transform active:scale-95">
-              <Plus className="size-7" strokeWidth={2.6} aria-hidden="true" />
-            </span>
-            Ingreso
-          </Link>
+          <IngresoTab active={isActive(pathname, INGRESO.href)} />
           <TabLink item={VENTAS} pathname={pathname} />
           <TabLink item={WHATSAPP} pathname={pathname} />
         </div>
@@ -157,6 +148,32 @@ function NuevasBadge() {
   )
 }
 
+/**
+ * Botón central «Ingreso». Fuera del ingreso sobresale de la barra; dentro queda a ras,
+ * para no tapar la barra fija «Registrar ingreso» del formulario.
+ */
+function IngresoTab({ active }: { active: boolean }) {
+  return (
+    <Link
+      href={INGRESO.href}
+      aria-current={active ? 'page' : undefined}
+      className="flex flex-col items-center gap-1 rounded-2xl text-[11px] font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span
+        className={cn(
+          'grid place-items-center bg-primary text-primary-foreground transition-[scale] active:scale-95',
+          active
+            ? 'h-8 w-14 rounded-full'
+            : '-mt-7 size-14 rounded-2xl shadow-[0_10px_24px_-8px] shadow-primary/70 ring-4 ring-background',
+        )}
+      >
+        <Plus className={active ? 'size-[22px]' : 'size-7'} strokeWidth={2.6} aria-hidden="true" />
+      </span>
+      {INGRESO.short}
+    </Link>
+  )
+}
+
 function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href)
   const Icon = item.icon
@@ -165,7 +182,7 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
       href={item.href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex flex-col items-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors',
+        'flex flex-col items-center gap-1 rounded-2xl text-[11px] font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
         active && 'text-foreground',
       )}
     >

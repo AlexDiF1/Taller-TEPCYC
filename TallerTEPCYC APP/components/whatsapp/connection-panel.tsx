@@ -56,7 +56,7 @@ export function ConnectionPanel({
     try {
       if (action === 'restart') {
         onState(await waRestart())
-        toast.success('Reiniciando la conexión de WhatsApp...')
+        toast.success('Reiniciando la conexión de WhatsApp…')
       } else if (action === 'logout') {
         onState(await waLogout())
         setConfirming(false)

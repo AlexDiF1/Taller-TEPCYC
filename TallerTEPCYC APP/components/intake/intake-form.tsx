@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MoneyInput } from '@/components/ui/money-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -623,22 +624,4 @@ export function IntakeForm({ solicitudId }: { solicitudId?: number } = {}) {
       </FormSection>
     )
   }
-}
-
-function MoneyInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[15px] font-semibold text-muted-foreground">
-        $
-      </span>
-      <Input
-        id={id}
-        inputMode="numeric"
-        placeholder="0"
-        value={value ? Number(value).toLocaleString(BUSINESS.locale) : ''}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-        className="tabular pl-7 font-semibold"
-      />
-    </div>
-  )
 }

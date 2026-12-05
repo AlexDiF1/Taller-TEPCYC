@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { uploadPhoto } from '@/lib/api'
 import { compressImage } from '@/lib/image'
-import { BUSINESS } from '@/lib/business'
+import { MoneyInput } from '@/components/ui/money-input'
 import { CATEGORIES, type ProductCategory, type Producto, type ProductoInput } from '@/lib/catalogo'
 import { cn } from '@/lib/utils'
 
@@ -55,22 +55,6 @@ export function SwitchRow({
         />
       </span>
     </button>
-  )
-}
-
-function MoneyInput({ id, value, onChange, placeholder = '0' }: { id: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-muted-foreground">$</span>
-      <Input
-        id={id}
-        inputMode="numeric"
-        placeholder={placeholder}
-        value={value ? Number(value).toLocaleString(BUSINESS.locale) : ''}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 8))}
-        className="tabular pl-7 text-[16px] font-bold"
-      />
-    </div>
   )
 }
 
@@ -253,13 +237,13 @@ export function ProductDialog({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="prod-price" className="text-[13.5px] font-semibold text-foreground/85">Precio de venta</label>
-              <div className="mt-1"><MoneyInput id="prod-price" value={draft.price} onChange={(v) => set({ price: v })} /></div>
+              <div className="mt-1"><MoneyInput id="prod-price" maxDigits={8} value={draft.price} onChange={(v) => set({ price: v })} /></div>
             </div>
             <div>
               <label htmlFor="prod-cost" className="text-[13.5px] font-semibold text-foreground/85">
                 Costo <span className="font-normal text-muted-foreground">(interno)</span>
               </label>
-              <div className="mt-1"><MoneyInput id="prod-cost" value={draft.cost} onChange={(v) => set({ cost: v })} /></div>
+              <div className="mt-1"><MoneyInput id="prod-cost" maxDigits={8} value={draft.cost} onChange={(v) => set({ cost: v })} /></div>
             </div>
           </div>
 

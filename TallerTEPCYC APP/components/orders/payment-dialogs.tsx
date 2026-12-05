@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Check, HandCoins, Loader2, PackageCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MoneyInput } from '@/components/ui/money-input'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { PAYMENT_METHODS } from '@/lib/ventas'
 import { BUSINESS, addDays, formatDate, formatMoney } from '@/lib/business'
@@ -52,19 +53,7 @@ export function MethodPicker({
 }
 
 function AmountInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-muted-foreground">$</span>
-      <Input
-        id={id}
-        inputMode="numeric"
-        placeholder="0"
-        value={value ? Number(value).toLocaleString(BUSINESS.locale) : ''}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 9))}
-        className="tabular pl-7 text-[18px] font-bold"
-      />
-    </div>
-  )
+  return <MoneyInput id={id} value={value} onChange={onChange} className="text-[18px] font-bold" />
 }
 
 /** Registrar un pago en cualquier momento (abono extra, repuesto, saldo…). */

@@ -120,7 +120,7 @@ export function PhotoViewer({
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={i === index}
                 className={cn(
-                  'size-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/10 transition-all',
+                  'size-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/10 transition-[opacity,box-shadow]',
                   i === index ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100',
                 )}
               >

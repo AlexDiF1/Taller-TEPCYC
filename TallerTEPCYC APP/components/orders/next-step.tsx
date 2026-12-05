@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowRight, Loader2, MessageCircle, PackageCheck, ReceiptText } from 'lucide-react'
+import { ArrowRight, Loader2, MessageCircle, PackageCheck, ReceiptText, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { MoneyInput } from '@/components/ui/money-input'
 import { STATUS_MAP } from '@/lib/status'
 import { BUSINESS, addDays, formatDate } from '@/lib/business'
-import { notifyStatus } from '@/lib/notify'
+import { hasCustomerPhone, manualStatusUrl, notifyStatus } from '@/lib/notify'
 import type { Order, OrderPatch, OrderStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -135,16 +135,8 @@ export function NextStep({
           <label htmlFor="next-cost" className="text-[13px] font-semibold text-foreground/80">
             Valor de la reparación
           </label>
-          <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-muted-foreground">$</span>
-            <Input
-              id="next-cost"
-              inputMode="numeric"
-              value={cost ? Number(cost).toLocaleString(BUSINESS.locale) : ''}
-              onChange={(e) => setCost(e.target.value.replace(/\D/g, ''))}
-              placeholder="0"
-              className="tabular pl-7 text-[17px] font-bold"
-            />
+          <div className="mt-1">
+            <MoneyInput id="next-cost" value={cost} onChange={setCost} className="text-[17px] font-bold" />
           </div>
         </div>
       )}
@@ -205,6 +197,18 @@ export function NextStep({
           {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <MessageCircle data-icon="inline-start" className="text-whatsapp" />}
           {NOTIFY_LABEL[order.status]}
         </Button>
+        {/* Respaldo: si el WhatsApp del taller se desconectó, el mismo mensaje sale desde el celular. */}
+        {hasCustomerPhone(order) && (
+          <Button
+            variant="ghost"
+            className="mt-1 w-full text-[13.5px] font-semibold text-muted-foreground hover:text-foreground"
+            nativeButton={false}
+            render={<a href={manualStatusUrl(order)} target="_blank" rel="noopener noreferrer" />}
+          >
+            <Send data-icon="inline-start" />
+            Enviar a mano desde mi WhatsApp
+          </Button>
+        )}
         {order.photos.length > 0 && (
           <label className="mt-2 flex cursor-pointer items-center gap-2.5 text-[13.5px] text-muted-foreground">
             <input type="checkbox" checked={withPhotos} onChange={(e) => setWithPhotos(e.target.checked)} className="size-4 accent-[var(--whatsapp)]" />

@@ -1,7 +1,8 @@
 /**
  * Un solo lugar para todo lo que sale por WhatsApp desde una orden:
  * abrir el chat, avisar el estado y mandar el recibo en PDF.
- * Si el WhatsApp del taller no está vinculado, se usa wa.me como respaldo.
+ * Si el WhatsApp del taller no está vinculado, se usa wa.me como respaldo
+ * (aviso con botón «Enviar a mano» y enlace fijo en la ficha de la orden).
  */
 import { toast } from 'sonner'
 import { BUSINESS } from './business'
@@ -25,15 +26,28 @@ export function chatUrl(phone: string) {
   return `https://wa.me/${digits(phone)}`
 }
 
+/** ¿La orden tiene un WhatsApp al que se le pueda escribir? */
+export function hasCustomerPhone(order: Pick<Order, 'customer'>) {
+  return order.customer.phone.replace(/\D/g, '').length >= 7
+}
+
+/**
+ * Enlace wa.me con el aviso del estado ya escrito, para mandarlo a mano desde el
+ * WhatsApp del celular cuando el del taller está desconectado.
+ */
+export function manualStatusUrl(order: Order) {
+  return buildWhatsAppUrl(order.customer.phone, buildStatusMessage(order, order.status, { link: true }))
+}
+
 /** Avisa el estado actual de la orden. Devuelve true si salió desde el servidor. */
 export async function notifyStatus(order: Order, { includePhotos = false } = {}) {
   const message = buildStatusMessage(order)
-  const fallback = () =>
-    window.open(
-      buildWhatsAppUrl(order.customer.phone, buildStatusMessage(order, order.status, { link: true })),
-      '_blank',
-      'noopener,noreferrer',
-    )
+  const fallback = () => {
+    window.open(manualStatusUrl(order), '_blank', 'noopener,noreferrer')
+  }
+  // Después de esperar al servidor el navegador suele bloquear `window.open`
+  // (sobre todo en el celular): el botón del aviso es un toque nuevo y sí abre.
+  const manualAction = { label: 'Enviar a mano', onClick: fallback }
   try {
     const result = await waSendOrder({
       orderId: order.id,
@@ -47,18 +61,19 @@ export async function notifyStatus(order: Order, { includePhotos = false } = {})
     })
     return true
   } catch (error) {
-    if (error instanceof WaOfflineError || error instanceof WaThrottleError) {
-      toast.info(
-        error instanceof WaThrottleError
-          ? `${error.message} Se abre WhatsApp para enviarlo a mano.`
-          : 'WhatsApp del taller no está conectado: se abre WhatsApp para enviarlo a mano.',
-      )
-      fallback()
-    } else {
-      toast.error(error instanceof Error ? error.message : 'No se pudo enviar el aviso.', {
-        action: { label: 'Abrir WhatsApp', onClick: fallback },
-      })
-    }
+    const reason =
+      error instanceof WaThrottleError
+        ? error.message
+        : error instanceof WaOfflineError
+          ? 'El WhatsApp del taller no está conectado.'
+          : error instanceof Error
+            ? error.message
+            : 'No se pudo enviar el aviso.'
+    toast.warning(`El aviso a ${firstName(order)} no salió solo`, {
+      description: `${reason} Envíalo a mano: se abre WhatsApp con el mensaje ya escrito.`,
+      action: manualAction,
+      duration: 20_000,
+    })
     return false
   }
 }

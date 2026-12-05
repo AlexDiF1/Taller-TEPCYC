@@ -54,7 +54,7 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           // Móvil: hoja que sube desde abajo, a lo ancho. Desde sm: ventana centrada.
-          "fixed inset-x-0 bottom-0 z-50 grid max-h-[92dvh] w-full gap-4 rounded-t-3xl border-t border-border bg-popover p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-sm text-popover-foreground shadow-2xl duration-200 outline-none data-open:animate-in data-open:slide-in-from-bottom-8 data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8 sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:pb-4 sm:data-open:zoom-in-95 sm:data-open:slide-in-from-bottom-0",
+          "fixed inset-x-0 bottom-0 z-50 grid max-h-[92dvh] w-full gap-4 overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border bg-popover p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-sm text-popover-foreground shadow-2xl duration-200 outline-none data-open:animate-in data-open:slide-in-from-bottom-8 data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8 sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:pb-4 sm:data-open:zoom-in-95 sm:data-open:slide-in-from-bottom-0",
           className
         )}
         {...props}
@@ -66,13 +66,12 @@ function DialogContent({
             render={
               <Button
                 variant="secondary"
-                className="absolute top-3 right-3 z-10 rounded-full"
-                size="icon-sm"
+                className="absolute top-2 right-2 z-10 rounded-full"
+                size="icon"
               />
             }
           >
-            <XIcon
-            />
+            <XIcon aria-hidden="true" />
             <span className="sr-only">Cerrar</span>
           </DialogPrimitive.Close>
         )}

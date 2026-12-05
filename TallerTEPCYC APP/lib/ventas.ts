@@ -2,7 +2,7 @@
  * Ventas (POS): tipos, métodos de pago, cliente de API y recibo en PDF.
  */
 import { Banknote, CreditCard, KeyRound, Smartphone, Wallet, type LucideIcon } from 'lucide-react'
-import { BUSINESS, addDays, formatDate } from './business'
+import { BUSINESS, addDays, formatDate, formatMoneyPlain as plainMoney } from './business'
 import {
   TICKET,
   buildTicketPdf,
@@ -303,10 +303,6 @@ export function saleWarrantySummary(kind?: SaleKind | string | null): string {
   if (meta.value === 'producto') return `${meta.warrantyLabel} por defecto de fábrica`
   if (meta.value === 'consola-nueva') return `${meta.warrantyLabel} por defecto de fábrica`
   return `${meta.warrantyLabel} por fallas no declaradas`
-}
-
-function plainMoney(value: number) {
-  return `$${Math.round(value).toLocaleString('es-CO')}`
 }
 
 export function saleReceiptFileName(venta: Venta) {

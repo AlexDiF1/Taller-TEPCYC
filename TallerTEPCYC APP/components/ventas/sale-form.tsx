@@ -269,7 +269,7 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
                 id="sale-item-name"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                placeholder="Ej. Control PS5, audífonos, cable HDMI..."
+                placeholder="Ej. Control PS5, audífonos, cable HDMI…"
                 className="h-11 rounded-xl bg-surface text-base"
                 autoComplete="off"
               />
@@ -536,7 +536,7 @@ export function SaleForm({ onCreated }: { onCreated: () => void }) {
             className="mt-3 h-13 w-full rounded-xl text-[16px] font-bold"
           >
             {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Receipt className="size-4" aria-hidden="true" />}
-            {saving ? 'Registrando...' : 'Registrar venta'}
+            {saving ? 'Registrando…' : 'Registrar venta'}
           </Button>
         </div>
       </aside>
@@ -668,7 +668,7 @@ function SaleSuccessDialog({
                 ) : (
                   <Send className="size-4" aria-hidden="true" />
                 )}
-                {sending ? 'Enviando recibo...' : 'Descargar / Enviar PDF por WhatsApp'}
+                {sending ? 'Enviando recibo…' : 'Descargar / Enviar PDF por WhatsApp'}
               </Button>
 
               <p className="text-center text-[11px] text-muted-foreground">

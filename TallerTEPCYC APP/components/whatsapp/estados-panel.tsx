@@ -375,7 +375,7 @@ export function EstadosPanel({
                     aria-pressed={color === value}
                     style={{ backgroundColor: value }}
                     className={cn(
-                      'size-8 rounded-lg border transition-all',
+                      'size-8 rounded-lg border transition-[border-color,box-shadow,scale]',
                       color === value ? 'border-primary ring-2 ring-primary/50' : 'border-border hover:scale-105',
                     )}
                   />

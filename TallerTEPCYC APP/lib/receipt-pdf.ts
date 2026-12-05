@@ -6,7 +6,7 @@
  * - El PDF se descarga en el dispositivo y también se puede enviar por WhatsApp
  *   (Baileys) desde la interfaz del comprobante.
  */
-import { BUSINESS, DATA_CONSENT, INTAKE_TERMS, addDays, formatDate } from './business'
+import { BUSINESS, DATA_CONSENT, INTAKE_TERMS, addDays, formatDate, formatMoneyPlain as money } from './business'
 import { buildPrettyReceiptPdf } from './receipt-pdf-pro'
 import { buildReceiptMessage, buildWhatsAppUrl } from './whatsapp'
 import { STATUS_MAP, deviceLabel } from './status'
@@ -36,10 +36,6 @@ const DEVICE_TYPE_LABEL: Record<string, string> = {
 }
 
 const MM_PER_PT = 0.3528
-
-function money(value: number) {
-  return `$${Math.round(value).toLocaleString('es-CO')}`
-}
 
 function drawTicket(doc: TicketDoc, order: Order, type: ReceiptType, items: ServiceItem[]): number {
   const isDelivery = type === 'entrega'

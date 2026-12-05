@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { MoneyInput } from '@/components/ui/money-input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -646,22 +647,6 @@ function Money({ label, value, strong, className }: { label: string; value: numb
     <div className={cn('px-3 py-2.5', strong && 'bg-primary/8', className)}>
       <p className="text-[12px] font-semibold text-muted-foreground">{label}</p>
       <p className={cn('tabular truncate text-[16px] font-bold', strong && 'text-primary')}>{formatMoney(value)}</p>
-    </div>
-  )
-}
-
-function MoneyInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-semibold text-muted-foreground">$</span>
-      <Input
-        id={id}
-        inputMode="numeric"
-        placeholder="0"
-        value={value ? Number(value).toLocaleString(BUSINESS.locale) : ''}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-        className="tabular pl-7 font-semibold"
-      />
     </div>
   )
 }

@@ -179,7 +179,7 @@ function Editor({
                   onClick={() => setPaymentMethod(method.value)}
                   aria-pressed={active}
                   className={cn(
-                    'flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all',
+                    'flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors',
                     active
                       ? 'border-primary/60 bg-primary/10 ring-1 ring-primary/40'
                       : 'border-border bg-surface hover:border-foreground/20 hover:bg-card',
@@ -210,7 +210,7 @@ function Editor({
                   aria-pressed={active}
                   title={option.hint}
                   className={cn(
-                    'rounded-xl border px-2 py-2 text-center text-[12px] font-semibold transition-all',
+                    'rounded-xl border px-2 py-2 text-center text-[12px] font-semibold transition-colors',
                     active
                       ? 'border-primary/60 bg-primary/10 text-foreground ring-1 ring-primary/40'
                       : 'border-border bg-surface text-muted-foreground hover:border-foreground/20',

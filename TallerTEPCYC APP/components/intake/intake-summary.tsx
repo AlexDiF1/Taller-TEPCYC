@@ -51,7 +51,7 @@ export function IntakeSummary({
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-status-done transition-all duration-500"
+                className="h-full rounded-full bg-status-done transition-[width] duration-500 motion-reduce:transition-none"
                 style={{ width: `${(progress / checklist.length) * 100}%` }}
               />
             </div>

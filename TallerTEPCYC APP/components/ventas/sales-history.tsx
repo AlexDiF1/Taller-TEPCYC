@@ -116,7 +116,7 @@ export function SalesHistory({
   async function handleDelete(venta: Venta) {
     const promise = onDelete(venta)
     toast.promise(promise, {
-      loading: `Eliminando ${venta.id}...`,
+      loading: `Eliminando ${venta.id}…`,
       success: `Venta ${venta.id} eliminada.`,
       error: 'No se pudo eliminar la venta.',
     })
@@ -256,7 +256,7 @@ export function SalesHistory({
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
-            placeholder="Buscar por venta, cliente, teléfono o artículo..."
+            placeholder="Buscar por venta, cliente, teléfono o artículo…"
             value={filters.q ?? ''}
             onChange={(e) => onFiltersChange({ ...filters, q: e.target.value })}
             className="h-10 rounded-xl bg-surface pl-9 text-base"

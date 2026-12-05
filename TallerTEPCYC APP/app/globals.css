@@ -184,6 +184,34 @@
   select {
     font-size: 16px;
   }
+  /* Sin el retraso del doble toque en lo que se puede tocar */
+  a,
+  button,
+  label,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='radio'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* Quien pide menos movimiento no ve animaciones de entrada ni transiciones largas */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer utilities {

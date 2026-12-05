@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Search, Plus, Inbox, TriangleAlert, X, Archive, ArchiveRestore, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,12 @@ function matches(o: OrderSummary, filter: Filter) {
   return o.status === filter && isInShop(o)
 }
 
+const FILTERS = new Set<string>(['todas', 'activas', 'entregadas', 'archivadas', ...STATUSES.map((s) => s.value)])
+
+function toFilter(value: string | null): Filter {
+  return value && FILTERS.has(value) ? (value as Filter) : 'activas'
+}
+
 function shortMoney(n: number) {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1).replace('.0', '').replace('.', ',')}M`
   if (n >= 1000) return `$${Math.round(n / 1000)}k`
@@ -40,29 +46,40 @@ export function OrdersDashboard() {
   const { orders, archivedOrders, isLoading, error } = useOrderList()
   const { restoreOrder } = useOrderActions()
   const [restoring, setRestoring] = useState<string | null>(null)
-  const [filter, setFilter] = useState<Filter>('activas')
   const [query, setQuery] = useState('')
-  const router = useRouter()
-  const buscar = useSearchParams().get('buscar')
+  const params = useSearchParams()
+  const buscar = params.get('buscar')
+  // El filtro vive en la URL (?estado=…): al volver de una ficha se conserva.
+  const filter = toFilter(params.get('estado'))
+  const setFilter = (next: Filter) => {
+    window.history.replaceState(null, '', next === 'activas' ? '/' : `/?estado=${next}`)
+  }
 
   // El botón «Buscar» del menú abre todas las órdenes con el cursor en la búsqueda.
   useEffect(() => {
     if (!buscar) return
-    setFilter('todas')
+    window.history.replaceState(null, '', '/?estado=todas')
     document.getElementById('order-search')?.focus()
-    router.replace('/', { scroll: false })
-  }, [buscar, router])
+  }, [buscar])
 
-  const counts = useMemo(() => {
+  const { counts, active, delivered, porCobrar } = useMemo(() => {
     const c = Object.fromEntries(STATUSES.map((s) => [s.value, 0])) as Record<OrderStatus, number>
-    orders.forEach((o) => {
-      if (isInShop(o)) c[o.status] += 1
-    })
-    return c
+    const inShop: OrderSummary[] = []
+    let deliveredCount = 0
+    for (const o of orders) {
+      if (isInShop(o)) {
+        c[o.status] += 1
+        inShop.push(o)
+      }
+      if (isDelivered(o)) deliveredCount += 1
+    }
+    return {
+      counts: c,
+      active: inShop,
+      delivered: deliveredCount,
+      porCobrar: inShop.reduce((s, o) => s + orderBalance(o), 0),
+    }
   }, [orders])
-  const active = orders.filter(isInShop)
-  const delivered = orders.filter(isDelivered).length
-  const porCobrar = active.reduce((s, o) => s + orderBalance(o), 0)
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -165,18 +182,23 @@ export function OrdersDashboard() {
           inputMode="search"
           enterKeyHint="search"
           placeholder="Buscar cliente, teléfono, equipo, orden…"
+          autoComplete="off"
+          spellCheck={false}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-12 w-full rounded-2xl border border-border bg-surface pr-11 pl-11 text-base outline-none placeholder:text-muted-foreground focus-visible:border-foreground/40 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 w-full rounded-2xl border border-border bg-surface pr-12 pl-11 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/25 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
             type="button"
-            onClick={() => setQuery('')}
+            onClick={() => {
+              setQuery('')
+              document.getElementById('order-search')?.focus()
+            }}
             aria-label="Borrar búsqueda"
-            className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+            className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -292,7 +314,7 @@ function Stat({
     </>
   )
   const cls = cn(
-    'rounded-2xl border border-border bg-card px-3 py-3 text-left transition-colors',
+    'min-w-0 rounded-2xl border border-border bg-card px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
     active && 'border-foreground/25 bg-surface',
   )
   return onClick ? (
@@ -325,7 +347,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold whitespace-nowrap transition-colors',
+        'inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'border-foreground bg-foreground text-background'
           : 'border-border bg-surface text-muted-foreground hover:text-foreground',

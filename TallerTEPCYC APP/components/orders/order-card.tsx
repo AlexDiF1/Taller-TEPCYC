@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Camera, MessageCircle } from 'lucide-react'
 import { DEVICE_ICON, STATUS_MAP, deviceLabel, isDelivered } from '@/lib/status'
 import { formatMoney } from '@/lib/business'
-import { chatUrl } from '@/lib/notify'
+import { chatUrl, hasCustomerPhone } from '@/lib/notify'
 import type { Order, OrderSummary } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -53,7 +53,7 @@ export function OrderCard({ order }: { order: OrderSummary }) {
   const days = Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 86400000)
   const old = !closed && days >= 7
   const balance = orderBalance(order)
-  const hasPhone = order.customer.phone.replace(/\D/g, '').length >= 7
+  const hasPhone = hasCustomerPhone(order)
 
   return (
     <article className={cn('relative flex overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-foreground/20', closed && 'bg-card/60')}>
@@ -67,7 +67,7 @@ export function OrderCard({ order }: { order: OrderSummary }) {
         <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2">
           {photo ? (
             <>
-              <img src={photo} alt="" className="size-full object-cover" />
+              <img src={photo} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-full object-cover" />
               {order.photoCount > 1 && (
                 <span className="absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-black/65 px-1 py-0.5 text-[10px] font-bold text-white">
                   <Camera className="size-2.5" aria-hidden="true" />
@@ -122,9 +122,11 @@ export function OrderCard({ order }: { order: OrderSummary }) {
           rel="noopener noreferrer"
           aria-label={`Abrir el chat de WhatsApp de ${order.customer.name}`}
           title="Abrir chat de WhatsApp"
-          className="mt-3 mr-3 grid size-9 shrink-0 place-items-center rounded-full bg-whatsapp/10 text-whatsapp transition-colors hover:bg-whatsapp/20"
+          className="mt-2 mr-2 grid size-11 shrink-0 place-items-center rounded-full text-whatsapp outline-none transition-colors hover:bg-whatsapp/10 focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <MessageCircle className="size-[18px]" aria-hidden="true" />
+          <span className="grid size-9 place-items-center rounded-full bg-whatsapp/10">
+            <MessageCircle className="size-[18px]" aria-hidden="true" />
+          </span>
         </a>
       )}
     </article>
