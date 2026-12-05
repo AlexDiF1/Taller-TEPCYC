@@ -79,30 +79,20 @@ export async function notifyStatus(order: Order, { includePhotos = false } = {})
 }
 
 /**
- * Recibo «a mano», sin el WhatsApp del taller. Llamar directo desde el clic
- * (el PDF ya debe estar preparado) para no perder el gesto del usuario:
- * - Celular: menú «Compartir» con el PDF adjunto y el mensaje → se elige WhatsApp.
- * - Si no se puede compartir archivos: descarga el PDF y abre el chat del cliente
- *   con el mensaje escrito, para adjuntarlo.
+ * Recibo «a mano», sin el WhatsApp del taller: descarga el PDF y abre el chat del
+ * cliente con el mensaje del recibo ya escrito, para enviarlo y adjuntar el PDF.
+ * Llamar directo desde el clic (el PDF ya debe estar preparado) para que el
+ * navegador no bloquee la descarga ni la apertura del chat.
  */
 export function shareReceiptManually(order: Order, type: ReceiptType, delivery: ReceiptDelivery) {
-  const text = buildReceiptMessage(order, type)
-  const file = new File([delivery.blob], delivery.fileName, { type: 'application/pdf' })
-  if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
-    navigator.share({ files: [file], text }).catch((error: unknown) => {
-      // Cerrar el menú de compartir no es un error.
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      openReceiptChat(order, type, delivery)
-    })
+  downloadReceiptPdf(delivery)
+  const label = type === 'entrega' ? 'Factura descargada' : 'Recibo descargado'
+  if (!hasCustomerPhone(order)) {
+    toast.info(`${label} en PDF: la orden no tiene WhatsApp registrado.`)
     return
   }
-  openReceiptChat(order, type, delivery)
-}
-
-function openReceiptChat(order: Order, type: ReceiptType, delivery: ReceiptDelivery) {
-  downloadReceiptPdf(delivery)
-  if (hasCustomerPhone(order)) window.open(delivery.url, '_blank', 'noopener,noreferrer')
-  toast.info('PDF descargado: adjúntalo en el chat del cliente.')
+  window.open(delivery.url, '_blank', 'noopener,noreferrer')
+  toast.info(`${label} en PDF`, { description: 'Adjúntalo en el chat del cliente, debajo del mensaje.' })
 }
 
 /** Manda el recibo en PDF al chat del cliente; si no se puede, lo descarga. */

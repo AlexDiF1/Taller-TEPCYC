@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ClipboardList, Download, Loader2, Printer, Send, Share2, ShieldCheck } from 'lucide-react'
+import { ClipboardList, Download, Loader2, MessageCircle, Printer, Send, ShieldCheck } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { ReceiptDocument, type ReceiptType } from '@/components/receipts/receipt-document'
@@ -117,7 +117,7 @@ export function ReceiptSheet({
             onClick={() => delivery && shareReceiptManually(order, type, delivery)}
             disabled={!delivery}
           >
-            <Share2 data-icon="inline-start" />
+            <MessageCircle data-icon="inline-start" />
             Enviar a mano desde mi WhatsApp
           </Button>
           <div className="grid grid-cols-2 gap-2">
