@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ClipboardList, Download, Loader2, Printer, Send, ShieldCheck } from 'lucide-react'
+import { ClipboardList, Download, Loader2, Printer, Send, Share2, ShieldCheck } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { ReceiptDocument, type ReceiptType } from '@/components/receipts/receipt-document'
 import { downloadReceiptPdf, prepareReceiptDelivery, type ReceiptDelivery } from '@/lib/receipt-pdf'
-import { sendReceipt } from '@/lib/notify'
+import { sendReceipt, shareReceiptManually } from '@/lib/notify'
 import type { Order } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -109,6 +109,16 @@ export function ReceiptSheet({
           >
             {!delivery || sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
             {failed ? 'No se pudo preparar el PDF' : sending ? 'Enviando…' : !delivery ? 'Preparando PDF…' : 'Enviar por WhatsApp'}
+          </Button>
+          {/* Respaldo si el WhatsApp del taller está desconectado: sale desde el celular. */}
+          <Button
+            variant="ghost"
+            className="-mt-1 w-full text-[13.5px] font-semibold text-muted-foreground hover:text-foreground"
+            onClick={() => delivery && shareReceiptManually(order, type, delivery)}
+            disabled={!delivery}
+          >
+            <Share2 data-icon="inline-start" />
+            Enviar a mano desde mi WhatsApp
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" size="lg" onClick={() => window.print()}>

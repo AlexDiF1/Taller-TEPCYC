@@ -78,6 +78,33 @@ export async function notifyStatus(order: Order, { includePhotos = false } = {})
   }
 }
 
+/**
+ * Recibo «a mano», sin el WhatsApp del taller. Llamar directo desde el clic
+ * (el PDF ya debe estar preparado) para no perder el gesto del usuario:
+ * - Celular: menú «Compartir» con el PDF adjunto y el mensaje → se elige WhatsApp.
+ * - Si no se puede compartir archivos: descarga el PDF y abre el chat del cliente
+ *   con el mensaje escrito, para adjuntarlo.
+ */
+export function shareReceiptManually(order: Order, type: ReceiptType, delivery: ReceiptDelivery) {
+  const text = buildReceiptMessage(order, type)
+  const file = new File([delivery.blob], delivery.fileName, { type: 'application/pdf' })
+  if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file], text }).catch((error: unknown) => {
+      // Cerrar el menú de compartir no es un error.
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      openReceiptChat(order, type, delivery)
+    })
+    return
+  }
+  openReceiptChat(order, type, delivery)
+}
+
+function openReceiptChat(order: Order, type: ReceiptType, delivery: ReceiptDelivery) {
+  downloadReceiptPdf(delivery)
+  if (hasCustomerPhone(order)) window.open(delivery.url, '_blank', 'noopener,noreferrer')
+  toast.info('PDF descargado: adjúntalo en el chat del cliente.')
+}
+
 /** Manda el recibo en PDF al chat del cliente; si no se puede, lo descarga. */
 export async function sendReceipt(order: Order, type: ReceiptType, delivery: ReceiptDelivery) {
   if (!order.customer.phone) {
@@ -95,10 +122,19 @@ export async function sendReceipt(order: Order, type: ReceiptType, delivery: Rec
     toast.success(`${type === 'entrega' ? 'Factura' : 'Recibo'} enviado a ${firstName(order)}`)
     return true
   } catch (error) {
-    downloadReceiptPdf(delivery)
-    if (error instanceof WaOfflineError) toast.info('WhatsApp del taller no está conectado: se descargó el PDF para adjuntarlo a mano.')
-    else if (error instanceof WaThrottleError) toast.info(`${error.message} Se descargó el PDF para enviarlo a mano.`)
-    else toast.error(error instanceof Error ? `${error.message} Se descargó el PDF.` : 'No se pudo enviar; se descargó el PDF.')
+    const reason =
+      error instanceof WaThrottleError
+        ? error.message
+        : error instanceof WaOfflineError
+          ? 'El WhatsApp del taller no está conectado.'
+          : error instanceof Error
+            ? error.message
+            : 'No se pudo enviar.'
+    toast.warning(`El ${type === 'entrega' ? 'recibo de entrega' : 'recibo'} no salió solo`, {
+      description: `${reason} Envíalo a mano desde tu WhatsApp.`,
+      action: { label: 'Enviar a mano', onClick: () => shareReceiptManually(order, type, delivery) },
+      duration: 20_000,
+    })
     return false
   }
 }
